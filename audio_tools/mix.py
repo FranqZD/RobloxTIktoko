@@ -27,6 +27,17 @@ SFX = {
     'rise': lambda: np.sin(2 * np.pi * np.cumsum(300 + 900 * (t_(0.5) / 0.5) ** 2) / SR) * np.sin(np.pi * t_(0.5) / 0.5) * 0.6,   # floating up, growing
     'fall': lambda: np.sin(2 * np.pi * np.cumsum(1100 - 800 * (t_(0.5) / 0.5)) / SR) * np.sin(np.pi * t_(0.5) / 0.5) * 0.6,
     'tick': lambda: tone(2400, 0.04, 0.001, (1,)) * 0.5,
+    'bells': lambda: sum(np.pad(tone(f, 1.4, 0.002, (1, 0.5, 0.3, 0.15)), (int(i * 0.28 * SR), int((5 - i) * 0.28 * SR))) for i, f in enumerate([1318, 1046, 1174, 784, 784, 1174])) * 0.5,  # wedding bells
+    'doorbell': lambda: np.concatenate([tone(988, 0.45, 0.003, (1, 0.35)), tone(784, 0.9, 0.003, (1, 0.35))]) * 0.8,   # ding-dong
+    'crack': lambda: (smooth(noise(0.5), 3) * np.exp(-t_(0.5) * 14) + np.sin(2 * np.pi * np.cumsum(90 * np.exp(-t_(0.5) * 6) + 40) / SR) * np.exp(-t_(0.5) * 8)),  # wood snapping
+    'rumble': lambda: smooth(noise(2.5), 220) * 30 * np.minimum(1, t_(2.5) / 0.6) * np.exp(-np.maximum(0, t_(2.5) - 1.8) * 4),  # the ground shaking
+    'splash': lambda: smooth(noise(2.0), 5) * np.minimum(1, t_(2.0) / 0.05) * np.exp(-t_(2.0) * 0.9) * 0.9,  # a jet of water
+    'laser': lambda: (np.sign(np.sin(2 * np.pi * np.cumsum(140 + 25 * np.sin(2 * np.pi * 9 * t_(3.0))) / SR)) * 0.35          # eye beams: buzzy
+                      + np.sin(2 * np.pi * np.cumsum(880 + 260 * np.sin(2 * np.pi * 6 * t_(3.0))) / SR) * 0.4                   # zap whine
+                      + smooth(noise(3.0), 4) * 0.12) * np.minimum(1, t_(3.0) / 0.02) * (0.85 + 0.15 * np.sin(2 * np.pi * 17 * t_(3.0))),
+    'boom': lambda: (smooth(noise(1.6), 90) * 9 * np.exp(-t_(1.6) * 2.6)                                              # explosion: rumble
+                     + np.sin(2 * np.pi * np.cumsum(70 * np.exp(-t_(1.6) * 3) + 32) / SR) * np.exp(-t_(1.6) * 3.2) * 1.2   # sub thump
+                     + smooth(noise(1.6), 6) * np.exp(-t_(1.6) * 9) * 0.8) * np.minimum(1, t_(1.6) / 0.004),           # crack
 }
 def bed(d):  # 112 bpm, C major I-V-vi-IV, marimba plucks + soft bass + shaker. Deliberately simple and quiet.
     out = np.zeros(int(d * SR) + SR); beat = 60 / 112; chords = [[261.6, 329.6, 392.0], [196.0, 246.9, 293.7], [220.0, 261.6, 329.6], [174.6, 220.0, 261.6]]

@@ -1,0 +1,9 @@
+{
+  "use": "store, la tienda, shop, corner store, groceries, shelves, cashier, shopkeeper, buying, sold out",
+  "look": "hall",
+  "surface": "tile",
+  "ambience": null,
+  "stage": [-6, -6, 10, 6],
+  "lanes": [],
+  "spots": [[-10, 1, 60]]
+}

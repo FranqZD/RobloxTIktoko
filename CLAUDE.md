@@ -38,7 +38,8 @@ python make_video.py new <name> --text "script..."   start a video
 python make_video.py voice <name> --target <sec>     narration (free voice by default) + word timings
 python make_video.py check <name>                    finds staging problems: fix every one
 python make_video.py preview <name>                  quick low-res render + contact sheets to look at
-python make_video.py final <name>                    full 1080x1920 -> bounce/clips/<name>/out.mp4
+python make_video.py final <name>                    full 1080x1920 -> videos/<name>/final.mp4 + cover miniatura.jpg
+python make_video.py cover <name> [--note "..."]     redo the cover (thumbnail); --note says what to change
 python new_character.py ...                          make a character (see CHARACTERS.md)
 ```
 

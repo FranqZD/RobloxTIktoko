@@ -71,6 +71,32 @@ PROPS = {
     "map_pile":     dict(size=(3.0, 2.0, 0.4)),
     "pizza_box_open": dict(size=(2.4, 2.4, 2.6), hand=True),
     "finish_ribbon": dict(size=(8.4, 0.6, 4.8)),
+    # dad went out for milk (2026-12-20)
+    "milk":         dict(size=(0.65, 0.65, 1.4), hand=True),
+    "carrot":       dict(size=(0.55, 0.55, 1.5), hand=True),
+    "flower_vase":  dict(size=(0.6, 0.6, 1.8), hand=True),
+    "money_bag":    dict(size=(1.2, 1.2, 1.45), hand=True),
+    "tombstone":    dict(size=(2.6, 2.0, 3.7)),
+    "hay_bale":     dict(size=(3.2, 1.8, 1.6)),
+    "mic":          dict(size=(0.7, 0.7, 1.9), hand=True),
+    "tamal":        dict(size=(0.6, 1.1, 0.45), hand=True),
+    "cigs":         dict(size=(0.6, 0.3, 1.0), hand=True),
+    "xmas_tree":    dict(size=(4.8, 4.8, 7.4)),
+    "bottle":       dict(size=(0.7, 0.7, 1.8), hand=True),
+    "water_coins":  dict(size=(1.0, 1.0, 0.3), hand=True),
+    "water_stream": dict(size=(0.4, 0.4, 2.6)),
+    "geyser":       dict(size=(4.0, 4.0, 33.0)),
+    "footprints":   dict(size=(1.4, 22.0, 0.1)),
+    "spot":         dict(size=(1.0, 1.0, 1.0)),
+    "spice_sack":   dict(size=(1.5, 1.5, 1.5)),
+    "apple":        dict(size=(0.9, 0.9, 1.0), hand=True),
+    "bread":        dict(size=(0.8, 1.6, 0.8), hand=True),
+    "sneakers":     dict(size=(1.3, 1.1, 0.7), hand=True),
+    "dumbbell":     dict(size=(1.2, 0.7, 0.7), hand=True),
+    "tv_big":       dict(size=(5.4, 1.6, 4.7)),
+    "tv_broken":    dict(size=(5.4, 2.6, 4.4)),
+    "empty_shelf":  dict(size=(6.0, 1.8, 5.0)),
+    "chalkboard":   dict(size=(10.0, 0.6, 6.9)),
 }
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 
@@ -89,6 +115,8 @@ SEATS = {
     "park": {"bench%d" % (i + 1): (x, -4.6, 0.0, 1.45) for i, x in enumerate((-22.0, -6.0, 10.0, 34.0))},
     "school_front": {"bench": (30.0, 3.9, 0.0, 1.6)},
     "bedroom": {"bed": (-5.9, -3.0, -90.0, 2.5)},
+    "living_room": {"couch": (-6.6, -3.0, -90.0, 1.7), "couch2": (-6.6, 0.4, -90.0, 1.7)},
+    "classroom": {"desk": (4.5, 2.5, 0.0, 1.7)},
     "map_room": {"chair": (0.0, -6.4, 0.0, 1.6)},
 }
 SWING_SEATS = ((-2.2, 0.0), (2.2, 0.0))       # seat offsets inside a swing_set prop; seat top 1.66

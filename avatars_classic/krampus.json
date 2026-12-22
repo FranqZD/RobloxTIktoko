@@ -1,0 +1,20 @@
+{
+  "name": "krampus",
+  "role": "Krampus: tall horned Christmas monster, black fur, long dark beard, punishes kids",
+  "height": 1.4,
+  "body_colors": {
+    "head": "#6b211a",
+    "torso": "#6b211a",
+    "left_arm": "#6b211a",
+    "right_arm": "#6b211a",
+    "left_leg": "#6b211a",
+    "right_leg": "#6b211a"
+  },
+  "face": "assets/generated/faces_classic/neutral.png",
+  "accessories": [
+    74671705389941,
+    17844708555
+  ],
+  "shirt": 6279185229,
+  "pants": 5346881935
+}

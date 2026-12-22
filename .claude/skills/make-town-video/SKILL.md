@@ -99,8 +99,9 @@ Run it in the background if you can. If the computer struggles, set `"render_job
 
 ## 8. Done!
 
-- Tell them the file: `bounce/clips/<name>/out.mp4` (1080x1920, ready for YouTube Shorts / TikTok). Open the
-  folder for them if you can.
+- Tell them the file: `videos/<name>/final.mp4` (1080x1920, ready for YouTube Shorts / TikTok) and the cover
+  `videos/<name>/miniatura.jpg` (`final` makes both). Look at the cover yourself; to change it:
+  `python make_video.py cover <name> --note "what to change"`. Open the folder for them if you can.
 - Say what you checked (the pictures) and what you could not (you can't hear it): ask them to listen to the voice.
 - **Music (optional):** without a music file, a soft background bed is made automatically. For real music: free
   instrumental tracks from the YouTube Audio Library (studio.youtube.com -> Audio library) or pixabay.com/music.

@@ -6,7 +6,7 @@
     shock(a, t)                  face swap, sink + arms down/out, hands to head, body bounce
     slap(a, t, side)             wind-up, 150 deg strike in 1.5 fr, held follow-through  (slap_contact(t) = hit time)
     weight(a, t) / lift(a, t)    0.06-0.1 stud dip on a load change; lift into a carry / sag out of it
-    loop(a, t0, t1, kind)        scrub | headscrub | swat | tantrum (trapezoid waves, not sines)
+    loop(a, t0, t1, kind)        scrub | headscrub | swat | tantrum | draw | clap (trapezoid waves, not sines)
     nod(a, t) / look(a, t, ...)  head acting
 
 Timing source: STYLE.md (sections 2, 3), analysis/motion_6Bl1NGISmJQ_b.md (Mom arm switches f166-204, Kid shock
@@ -502,6 +502,17 @@ def loop(a, t0, t1, kind="scrub", scene=None):
         segs = [(1.0, 1.5, 0.5), (-1.0, 1.5, 0.5)]
         ch = {"rarm.swing": (9, 0), "rarm.raise": (9, 1.0)}
         _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.1, ramp_fr=1.0)
+        return t1
+    if kind == "clap":                       # applause: hands in front of the chest, palms meeting fast
+        pose(a, t0, {"arms.swing": (78, 78), "arms.raise": (4, 4), "arms.twist": (0, 0), "head.nod": -4}, dip=False)
+        segs = [(1.0, 1.5, 0.5), (-1.0, 1.5, 0.5)]
+        ch = {"larm.raise": (13, 0), "rarm.raise": (13, 0)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.1, ramp_fr=1.0)
+        return t1
+    if kind == "cross":                      # the sign of the cross: forehead, chest, left shoulder, right shoulder
+        for i, (sw, tw, rz) in enumerate(((150, 30, -8), (95, 40, -8), (110, 60, -30), (110, 20, 10))):
+            a.move(t0 + i * 6 * F, 4 * F, {"rarm.swing": sw, "rarm.twist": tw, "rarm.raise": rz, "head.nod": 12})
+        a.move(t1 - 3 * F, 3 * F, {"rarm.swing": 0, "rarm.twist": 0, "rarm.raise": 0, "head.nod": 0})
         return t1
     if kind == "tantrum":
         pose(a, t0, {"arms.raise": (-60, -60), "arms.swing": (170, 170), "arms.twist": (0, 0), "head.nod": -12},

@@ -27,10 +27,12 @@ plan.json
 
 "at": "wN" = start of the beat's N-th word (0-based), "wN+0.3" / "wN-0.2" offsets, or seconds from the beat start.
 Verbs: walk run scurry carry (to [x,y], "stop": false keeps walking), fall (face, direction), fall_back,
-drop (height: falls out of the sky, impact at "at"), sink (to/by, slam), pop (out of the floor), slide (dist, after a fall), backwards (dist, dur), get_up,
-help_up (target), jump (dx, dy, height), hop, pose (pose, face), look (turn, nod), nod, shock, wave (side),
+drop (height: falls out of the sky, impact at "at"; stand: true = lands on his feet), sink (to/by, slam), pop (out of the floor), slide (dist, after a fall), backwards (dist, dur), get_up,
+help_up (target), belly (to 0..1, dur; or beat "belly": {who: g}), jump (dx, dy, height), hop, pose (pose, face), look (turn, nod), nod, shock, wave (side),
 point (xy), face (face), turn (yaw), alive (until), hide, show, sfx (name, gain), hold (item), sit (on), stand,
-lie, sleep (on: bed), eat (item, until), ride (to, until), give (to, item). See STORY_PIPELINE "Using the set".
+lie, sleep (on: bed), eat (item, until), ride (to, until), give (to, item),
+laser (eye beams: target who|[x,y,z] or pitch+len, until, boom: true, width: cone radius at the far end), visor (on: false = take it off;
+beat "visor_off": [who]). Beat "booms": [{at, pos, size, debris}] = explosions. See STORY_PIPELINE "Using the set".
 Actors with no actions in a beat stay alive (breathing). Shots: omitted -> automatic coverage (a cut every
 <= 2.2 s, size/angle variety, follow on walkers, a low kick shot on every fall, a punch on reactions).
 """
@@ -420,7 +422,7 @@ BELLY = True       # plan.json "belly": false -> sinking does not grow a belly (
 def girth_to(a, t, g, dur=0.35):
     if not hasattr(a, "girth_keys"):
         a.girth_keys = [(0.0, min(1.0, getattr(a, "sink_start", 0.0) / GIRTH_AT), 0.0)]
-    a.girth_keys.append((t, max(0.0, min(1.0, g)), dur))
+    a.girth_keys.append((t, max(0.0, min(2.0, g)), dur))   # >1 only when asked (belly verb)
 
 
 def sink_to(a, t, depth, dur=0.35):
@@ -444,6 +446,13 @@ def _depth_at(a, t):
         if t0 <= t:
             d = depth
     return d
+
+
+def _boom(S, t, pos, size=1.6, debris=None):
+    """An explosion: fireball, smoke, flying debris (colour list), dust, a flash and the boom sound."""
+    S.effect(t, "boom", pos=tuple(pos), size=size, debris=debris or ["#6b7280", "#1f2937", "#f59e0b"])
+    S.effect(t, "sfx", name="boom", gain=0.9)
+    S.effect(t, "flash", color="#ffd7a0", half=2, peak=0.55)
 
 
 # ------------------------------------------------------------------ build one beat
@@ -470,6 +479,9 @@ def build_beat(plan, i):
             _sink_layer(actors[name])
             if BELLY:
                 girth_to(actors[name], 0.0, pl[3] / GIRTH_AT, 0.0)
+    for name, g in (b.get("belly") or {}).items():     # "belly": {"dad": 1.0} = starts the beat with that big a belly
+        if name in actors:
+            girth_to(actors[name], 0.0, float(g), 0.0)
     for name, st in (b.get("bugs") or {}).items():      # "bugs": {"lily": 2} = starts the beat at that bug stage
         if name in actors:
             actors[name].bug_start = float(st)
@@ -478,8 +490,16 @@ def build_beat(plan, i):
         if name in actors:
             actors[name].fly_start = float(h)
             fly_to(actors[name], 0.0, float(h), 0.0)
+    for name in (b.get("visor_off") or []):            # "visor_off": ["scott"] = starts the beat without the visor
+        if name in actors:
+            actors[name].visor_keys = [(0.0, False)]
     at = lambda v: _at(b, v, T0)  # noqa: E731
     dur = S.duration
+    for fx in b.get("fx", []):                          # any effect: [{"kind": "dust"|"sparkle"|"impact", "at", "pos", ...}]
+        kw = {k: (tuple(v) if k == "pos" else v) for k, v in fx.items() if k not in ("kind", "at")}
+        S.effect(at(fx.get("at", 0.0)), fx["kind"], **kw)
+    for bm in b.get("booms", []):                       # explosions: [{"at": "w3", "pos": [x, y, z], "size", "debris"}]
+        _boom(S, at(bm.get("at", 0.0)), tuple(bm["pos"]), bm.get("size", 1.6), bm.get("debris"))
     busy, falls, walkers, reactions = set(), [], [], []
     for d in b.get("do", []):
         verb = d["do"]
@@ -510,10 +530,19 @@ def build_beat(plan, i):
         elif verb == "drop":
             h = d.get("height", 8.0)
             drop_from(a, max(0.0, t - d.get("time", 0.7)), t, h)
-            fall_now(S, a, t, face=d.get("face", "love"))
-            S.effect(t, "sfx", name="thud", gain=1.0)
-            S.effect(t, "impact", pos=(a.value("root.x", t), a.value("root.y", t), 0.3))
-            falls.append((t, a))
+            if d.get("stand"):                       # "stand": true = a hero landing on his feet (crouch, dust)
+                A.pose(a, t - 0.25, {"arms.swing": (25, 25), "arms.raise": (30, 30)}, face=d.get("face"))
+                A.pose(a, t, {"torso.pitch": 28, "head.nod": -18, "arms.swing": (-20, -20), "arms.raise": (40, 40)})
+                A.pose(a, t + 0.45, "neutral")
+                S.effect(t, "dust", pos=(a.value("root.x", t), a.value("root.y", t), 0.0), n=10, spread=2.6)
+                S.effect(t, "sfx", name="thud", gain=1.0)
+                S.effect(t, "impact", pos=(a.value("root.x", t), a.value("root.y", t), 0.05), style="ground", radius=2.4)
+                reactions.append((t, a))
+            else:
+                fall_now(S, a, t, face=d.get("face", "love"))
+                S.effect(t, "sfx", name="thud", gain=1.0)
+                S.effect(t, "impact", pos=(a.value("root.x", t), a.value("root.y", t), 0.3))
+                falls.append((t, a))
         elif verb == "fall_back":
             FL.fall_back(a, t, scene=S)
             S.effect(t + 0.2, "sfx", name="thud", gain=0.8)
@@ -577,6 +606,10 @@ def build_beat(plan, i):
                 reactions.append((t, a))
             else:
                 S.effect(t, "sfx", name="hit_soft_light", gain=0.4)
+        elif verb == "belly":                        # {"to": 0..1 (1 = huge), "dur"}: the belly grows / shrinks
+            girth_to(a, t, d.get("to", 1.0), d.get("dur", 0.6))
+            S.effect(t, "sfx", name=d.get("sfx", "boing"), gain=0.6)
+            reactions.append((t, a))
         elif verb == "pop":                          # pop out of the floor like a cork: fast rise + hop + dust
             sink_to(a, t, 0.0, d.get("dur", 0.22))
             J.hop(a, t + d.get("dur", 0.22), scene=S)
@@ -747,6 +780,31 @@ def build_beat(plan, i):
             S.effect(t, "sfx", name="whoosh", gain=0.5)
         elif verb == "land":
             fly_to(a, t, 0.0, d.get("dur", 0.45))
+        elif verb == "laser":                        # eye beams: {"target": who | [x,y,z], "until", "pitch", "len",
+            t_end = at(d["until"]) if "until" in d else t + d.get("dur", 0.8)   #  "boom": true, "face"}
+            tg = d.get("target")
+            tg = actors[tg] if isinstance(tg, str) else tg
+            if not hasattr(a, "laser_keys"):
+                a.laser_keys = []
+            a.laser_keys.append((t, t_end, dict(target=tg, pitch=d.get("pitch", 0.0), len=d.get("len", 30.0),
+                                                width=d.get("width", 0.0))))      # width: a wide cone blast
+            if d.get("width"):                                                    # big blast: shake + flash
+                S.effect(t, "flash", color="#ff6a6a", half=3, peak=0.5)
+                S.effect(t, "sfx", name="boom", gain=0.6)
+            a.face(t - 0.05, d.get("face", "furious"))
+            S.effect(t, "sfx", name="laser", gain=d.get("gain", 0.8), dur=t_end - t + 0.15)
+            if d.get("boom") and tg is not None:
+                if isinstance(tg, anim.Actor):
+                    bp = (tg.value("root.x", t), tg.value("root.y", t), 3.0)
+                else:
+                    bp = tuple(tg)
+                _boom(S, t + 0.15, bp, d.get("size", 1.6), d.get("debris"))
+            reactions.append((t, a))
+        elif verb == "visor":                        # {"on": false} takes the visor off (true puts it back)
+            if not hasattr(a, "visor_keys"):
+                a.visor_keys = []
+            a.visor_keys.append((t, bool(d.get("on", False))))
+            S.effect(t, "sfx", name="cloth", gain=0.4)
         elif verb == "hide":
             a.show(t, False)
         elif verb == "vanish":                       # gone forever: poof of sparkles and the person disappears

@@ -332,6 +332,108 @@ def _bug_update(name, st, vis, t_now):
             o.hide_render = (not vis) or w <= 0.02
 
 
+# eye beams (baked "laser" = [eye xyz, end xyz, power]) and a removable visor (baked "visor" 0/1)
+LASERS = {}
+VISORS = {}
+
+
+def _laser_kit(aname):
+    core_m = bsets.emit_mat("laser_core", "#fff1f2", 14.0)
+    glow_m = bsets.emit_mat("laser_glow", "#ff1a2e", 9.0, alpha=0.7)
+    hit_m = bsets.emit_mat("laser_hit", "#ffb36b", 12.0, alpha=0.85)
+    objs = []
+    for (r, m) in ((0.07, core_m), (0.2, glow_m)):              # one wide beam: hot core + red glow
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=r, depth=1.0)
+        ob = bpy.context.active_object
+        ob.data.materials.append(m)
+        ob.visible_shadow = False
+        for v in ob.data.vertices:                              # origin at one end, length along +z
+            v.co.z += 0.5
+        objs.append(ob)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1.0)
+    hit = bpy.context.active_object
+    hit.data.materials.append(hit_m)
+    hit.visible_shadow = False
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1.0)
+    eye = bpy.context.active_object
+    eye.data.materials.append(glow_m)
+    eye.visible_shadow = False
+    pl = bpy.data.lights.new(aname + "_laser_light", "POINT")
+    pl.color = (1.0, 0.15, 0.12)
+    lo = bpy.data.objects.new(aname + "_laser_light", pl)
+    scene.collection.objects.link(lo)
+    cones = []                                                  # wide blast: nested diffuse cones
+    if any(len(fr["actors"].get(aname, {}).get("laser") or []) > 7 for fr in frames):
+        for (rel, col, stren, alpha) in ((0.32, "#fff5f5", 16.0, 0.9), (0.62, "#ff3344", 10.0, 0.55),
+                                         (1.0, "#ff1a2e", 6.0, 0.28), (1.45, "#ff4d5e", 3.0, 0.12)):
+            me = bpy.data.meshes.new(aname + "_cone")
+            import bmesh as _bm
+            bm = _bm.new()
+            _bm.ops.create_cone(bm, cap_ends=False, segments=28, radius1=0.09 / rel, radius2=1.0, depth=1.0)
+            for v in bm.verts:
+                v.co.z += 0.5                                   # eye end at z 0, far end at z 1
+            bm.to_mesh(me)
+            bm.free()
+            for pg in me.polygons:
+                pg.use_smooth = True
+            me.materials.append(bsets.emit_mat("laser_cone_%s" % col[1:], col, stren, alpha=alpha))
+            ob = bpy.data.objects.new(aname + "_cone", me)
+            scene.collection.objects.link(ob)
+            ob.visible_shadow = False
+            cones.append((ob, rel))
+    for o in objs + [hit, eye] + [c for c, _ in cones]:
+        o.hide_render = True
+    LASERS[aname] = dict(beams=objs, hit=hit, eye=eye, light=lo, cones=cones)
+
+
+def _laser_update(name, st, vis, t_now):
+    k = LASERS[name]
+    lz = st.get("laser")
+    on = bool(vis and lz and lz[6] > 0.02)
+    wide = bool(on and len(lz) > 7 and lz[7] > 0.01)
+    for o in k["beams"] + [k["hit"], k["eye"]]:
+        o.hide_render = not on
+    for c, _ in k["cones"]:
+        c.hide_render = not wide
+    k["light"].data.energy = 0.0
+    if not on:
+        return
+    p0, p1, pw = Vector(lz[0:3]), Vector(lz[3:6]), lz[6]
+    d = p1 - p0
+    L = max(0.05, d.length)
+    q = d.normalized().to_track_quat("Z", "Y")
+    if wide:
+        W = lz[7] * pw
+        for i, (c, rel) in enumerate(k["cones"]):
+            wob = 1.0 + 0.08 * math.sin(t_now * 2 * math.pi * (9 + 3 * i) + i)
+            c.rotation_mode = "QUATERNION"
+            c.rotation_quaternion = q
+            c.location = p0
+            c.scale = (W * rel * wob, W * rel * wob, L * (1.0 + 0.05 * i))
+    for o, wmul in zip(k["beams"], (1.0, 1.0)):
+        o.rotation_mode = "QUATERNION"
+        o.rotation_quaternion = q
+        o.location = p0
+        w = pw * wmul * (1.0 + 0.12 * math.sin(t_now * 2 * math.pi * 11))
+        o.scale = (w, w, L)
+    h = (0.55 + (0.4 * lz[7] if wide else 0.0)) * pw * (1.0 + 0.25 * math.sin(t_now * 2 * math.pi * 7))
+    k["hit"].location = p1
+    k["hit"].scale = (h, h, h)
+    e = 0.42 * pw
+    k["eye"].location = p0
+    k["eye"].scale = (e * 1.6, e * 1.6, e * 0.8)
+    k["light"].location = p0.lerp(p1, 0.15)
+    k["light"].data.energy = (900.0 + (2600.0 if wide else 0.0)) * pw
+
+
+for aname, rig in rigs.items():
+    if any(fr["actors"].get(aname, {}).get("laser") for fr in frames):
+        _laser_kit(aname)
+    vz = [o for o in rig["collection"].objects if "visor" in o.name]
+    if vz and any("visor" in fr["actors"].get(aname, {}) for fr in frames):
+        VISORS[aname] = vz
+
+
 # holes: anyone below the floor stands in a visible pit (dark hole + cracked rim chunks) that follows them
 HOLES = {}
 
@@ -590,6 +692,11 @@ def _apply_frame(scn, *_):
                 root.scale = (rad, rad, 1.0)
         if name in BUGS:
             _bug_update(name, st, vis, t_now)
+        if name in LASERS:
+            _laser_update(name, st, vis, t_now)
+        if name in VISORS:
+            for o in VISORS[name]:
+                o.hide_render = (not vis) or st.get("visor", 1) == 0
         if name in BELLY:
             g = st.get("girth", 0.0)
             BELLY[name].hide_render = (not vis) or g < 0.03

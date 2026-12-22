@@ -1,0 +1,9 @@
+{
+  "use": "desert, desert town, dunes, sand, no water, adobe houses, worms under the sand, wanderers, dry plaza",
+  "look": "desert",
+  "surface": "grass",
+  "ambience": null,
+  "stage": [-12, -6, 12, 8],
+  "lanes": [],
+  "spots": []
+}

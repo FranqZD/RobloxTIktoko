@@ -10,7 +10,9 @@
                                                                 (incl. extras/creatures), hook motion, cut rate,
                                                                 camera (back of head, blocked, tiny, edge, inside)
     python make_video.py preview <name>                         540x960 render + contact sheets (fast)
-    python make_video.py final <name>                           1080x1920 final -> bounce/clips/<name>/out.mp4
+    python make_video.py final <name>                           1080x1920 final -> videos/<name>/final.mp4, plus the
+                                                                cover videos/<name>/miniatura.jpg (--no-cover skips it)
+    python make_video.py cover <name> [--note "..."]            (re)make the cover; --note says what to change
     python make_video.py cast                                   list the characters you can use
     python make_video.py demo [--final]                         make the built-in test video (checks everything works)
     python make_video.py post <name>                            redo grade / captions / sound mix only
@@ -215,6 +217,34 @@ def cmd_demo(a):
     print("YOUR TEST VIDEO IS READY: " + os.path.join(d, "out.mp4"))
 
 
+def deliver(a):
+    """After the final: the video goes to videos/<name>/final.mp4 (the user's folder for finished videos)."""
+    import shutil
+    src = os.path.join(clip_dir(a.name), "out.mp4")
+    dst_dir = os.path.join(ROOT, "videos", a.name)
+    os.makedirs(dst_dir, exist_ok=True)
+    shutil.copy(src, os.path.join(dst_dir, "final.mp4"))
+    print("VIDEO READY: " + os.path.join(dst_dir, "final.mp4"))
+
+
+def cmd_cover(a, only_if_missing=False):
+    """The cover (thumbnail) at videos/<name>/miniatura.jpg: a clean frame of the video, a big character cut-out
+    and 2-4 big words. Claude picks the words, character and moment; --note asks for a change ("más grande el
+    gusano", "que diga ..."). Made automatically after every final."""
+    out = os.path.join(ROOT, "videos", a.name, "miniatura.jpg")
+    if only_if_missing and os.path.exists(out):
+        print("cover already there (redo it with: python make_video.py cover %s): %s" % (a.name, out))
+        return
+    sys.path.insert(0, ROOT)
+    import fabrica
+    try:
+        fabrica.miniatura(a.name, a.note)
+    except Exception as x:                   # a cover problem never spoils a finished video
+        print("could not make the cover (%s). Try again with: python make_video.py cover %s" % (x, a.name))
+        return
+    print("COVER READY: " + out)
+
+
 def cmd_cast():
     """Every character you can put in a video (assets/avatars_classic/<name>)."""
     base = os.path.join(ROOT, "assets", "avatars_classic")
@@ -231,7 +261,7 @@ def cmd_cast():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["new", "voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
+    ap.add_argument("cmd", choices=["new", "voice", "check", "preview", "final", "post", "dub", "cast", "demo", "cover"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--script")
     ap.add_argument("--text")
@@ -239,6 +269,8 @@ def main():
     ap.add_argument("--jobs", default=None)
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
+    ap.add_argument("--note", help="cover: what to change in it")
+    ap.add_argument("--no-cover", action="store_true", help="final: skip the automatic cover")
     a = ap.parse_args()
     if a.cmd == "cast":
         return cmd_cast()
@@ -261,6 +293,11 @@ def main():
         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
     elif a.cmd == "final":
         _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
+        deliver(a)
+        if not a.no_cover:
+            cmd_cover(a, only_if_missing=True)
+    elif a.cmd == "cover":
+        cmd_cover(a)
     elif a.cmd == "dub":
         cmd_dub(a)
     elif a.cmd == "post":

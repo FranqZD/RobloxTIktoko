@@ -606,12 +606,233 @@ def finish_ribbon(k):
         k.box((0.45, 0.22, 0.45), (x * 1.1, 0.02, 4.3), "#111827" if x % 2 else "#ffffff", rough=0.6, bevel=0.0)
 
 
+# ------------------------------------------------------------------ dad went out for milk (2026-12-20)
+
+def milk(k):
+    """A milk carton (gable top), held in the fist."""
+    k.box((0.6, 0.6, 1.0), (0, 0, 0.5), "#f8fafc", bevel=0.04)
+    k.box((0.62, 0.62, 0.35), (0, 0, 0.6), "#2563eb", bevel=0.02)                       # blue band
+    k.box((0.6, 0.42, 0.42), (0, 0, 1.12), "#f8fafc", rot=(45, 0, 0), bevel=0.03)       # gable top
+    k.box((0.25, 0.04, 0.2), (0, 0.32, 0.62), "#ffffff", bevel=0.0)                     # cow spot label
+
+
+def carrot(k):
+    """A big orange carrot with green leaves (held tip up)."""
+    k.cyl(0.26, 1.3, (0, 0, 0.65), "#f97316", r2=0.05, sides=10, bevel=0.02)
+    for i, a in enumerate((-25, 0, 25)):
+        k.box((0.1, 0.1, 0.6), (0, 0, -0.2), "#16a34a", rot=(a, 0, 0), bevel=0.03)
+
+
+def flower_vase(k):
+    """A cemetery flower vase with water and flowers."""
+    k.cyl(0.3, 0.9, (0, 0, 0.45), "#94a3b8", r2=0.22, sides=12, rough=0.3)
+    k.cyl(0.24, 0.05, (0, 0, 0.86), "#7dd3fc", sides=12, rough=0.1)                     # water
+    for i, (x, y, c) in enumerate(((0.0, 0.0, "#f43f5e"), (0.18, 0.1, "#facc15"), (-0.15, 0.12, "#a855f7"))):
+        k.box((0.05, 0.05, 0.7), (x * 0.6, y * 0.6, 1.2), "#16a34a", bevel=0.0)
+        k.sphere(0.16, (x, y, 1.6 - i * 0.08), c)
+
+
+def tombstone(k):
+    """A grey rounded tombstone with a cross and a flower vase in front."""
+    k.box((2.2, 0.6, 2.6), (0, 0, 1.3), "#9ca3af", rough=0.9, bevel=0.12)
+    k.cyl(1.1, 0.6, (0, 0, 2.6), "#9ca3af", rot=(90, 0, 0), sides=20, rough=0.9, bevel=0.05)
+    k.box((0.2, 0.08, 1.0), (0, 0.32, 2.3), "#6b7280", bevel=0.02)
+    k.box((0.7, 0.08, 0.2), (0, 0.32, 2.5), "#6b7280", bevel=0.02)
+    k.box((2.6, 1.6, 0.25), (0, 0.6, 0.12), "#6b7280", rough=0.9, bevel=0.06)           # base slab
+    k.cyl(0.26, 0.8, (0.6, 0.95, 0.65), "#94a3b8", r2=0.2, sides=12, rough=0.3)         # vase on the slab
+    k.cyl(0.21, 0.05, (0.6, 0.95, 1.02), "#7dd3fc", sides=12, rough=0.1)
+    for (x, y, c) in ((0.6, 0.95, "#f43f5e"), (0.72, 1.02, "#facc15"), (0.5, 1.04, "#a855f7")):
+        k.sphere(0.14, (x, y, 1.45), c)
+        k.box((0.04, 0.04, 0.5), (x, y, 1.2), "#16a34a", bevel=0.0)
+
+
+def hay_bale(k):
+    """A rectangular hay bale with two twine bands (lie on it: top at z 1.6)."""
+    k.box((3.2, 1.8, 1.6), (0, 0, 0.8), "#e0b54a", rough=1.0, bevel=0.12)
+    for x in (-0.8, 0.8):
+        k.box((0.1, 1.84, 1.64), (x, 0, 0.8), "#a16207", rough=0.9, bevel=0.0)
+    for i in range(10):
+        k.box((0.06, 0.4, 0.06), (-1.4 + i * 0.3, 0.92, 0.3 + (i % 4) * 0.35), "#f4d27a", rot=(0, 0, 30 * (i % 3)), bevel=0.0)
+
+
+def money_bag(k):
+    """A fat sack of prize money with a $ on it (held)."""
+    k.sphere(0.6, (0, 0, 0.6), "#a3864b", scale=(1, 1, 0.95), rough=0.9)
+    k.cyl(0.22, 0.35, (0, 0, 1.25), "#a3864b", sides=10, rough=0.9)
+    k.torus(0.22, 0.05, (0, 0, 1.15), "#7c5a26", seg=14, ring=6)
+    k.box((0.12, 0.04, 0.55), (0, 0.58, 0.6), "#166534", bevel=0.0)
+    k.box((0.4, 0.04, 0.1), (0, 0.585, 0.75), "#166534", bevel=0.0)
+    k.box((0.4, 0.04, 0.1), (0, 0.585, 0.45), "#166534", bevel=0.0)
+
+
+
+# ---- "el que se proyecta" (2026-12-21): the big TV that asks "are you still there?", its wreck, a robot villain
+
+def _txt(k, body, loc, size, color, emit=2.0):
+    import sets_school as K
+    ob = K.text(body, loc, size, color, emit=emit, extrude=0.02)
+    ob.parent = k.root
+    ob.location = loc
+    return ob
+
+
+def mic(k):
+    k.cyl(0.16, 1.2, (0, 0, 0.6), "#1f2937", r2=0.2, sides=14)                       # hand-held microphone
+    k.cyl(0.24, 0.12, (0, 0, 1.25), "#9ca3af", sides=16)
+    k.sphere(0.34, (0, 0, 1.55), "#cbd5e1", rough=0.3)
+
+
+def tv_big(k):
+    k.box((5.4, 1.6, 1.3), (0, 0, 0.65), "#6b4426", rough=0.7)                    # low TV cabinet
+    k.box((2.4, 0.05, 0.9), (-1.3, 0.8, 0.65), "#5a381f", bevel=0.0)                # doors
+    k.box((2.4, 0.05, 0.9), (1.3, 0.8, 0.65), "#5a381f", bevel=0.0)
+    k.box((0.6, 0.5, 0.35), (0, 0, 1.48), "#1f2937")                                # foot
+    k.box((5.0, 0.3, 3.0), (0, 0, 3.15), "#0f1115", rough=0.3, bevel=0.08)          # the TV
+    k.box((4.6, 0.04, 2.6), (0, 0.16, 3.15), "#1e3a8a", emit=1.3, bevel=0.0)        # screen
+    _txt(k, "¿SIGUES AHÍ?", (0, 0.2, 3.55), 0.58, "#ffffff", 3.0)
+    k.box((1.3, 0.04, 0.5), (-0.8, 0.19, 2.6), "#e11d48", emit=1.6, bevel=0.0)      # buttons
+    k.box((1.3, 0.04, 0.5), (0.8, 0.19, 2.6), "#334155", emit=0.8, bevel=0.0)
+    _txt(k, "SÍ", (-0.8, 0.22, 2.6), 0.32, "#ffffff", 3.0)
+    _txt(k, "NO", (0.8, 0.22, 2.6), 0.32, "#ffffff", 3.0)
+
+
+def tv_broken(k):
+    k.box((5.4, 1.6, 1.3), (0, 0, 0.65), "#3b2616", rough=0.9)                    # scorched cabinet
+    k.box((0.6, 0.5, 0.35), (0, 0, 1.48), "#111318")
+    k.box((5.0, 0.3, 3.0), (0.3, -0.1, 2.9), "#0b0c0e", rot=(-8, 12, -9), rough=0.6, bevel=0.08)   # knocked crooked
+    k.box((4.6, 0.04, 2.6), (0.32, 0.08, 2.92), "#050506", rot=(-8, 12, -9), bevel=0.0)          # dead screen
+    for (x, z, a, L) in ((-0.6, 3.2, 35, 2.2), (0.9, 2.6, -50, 1.8), (0.2, 3.5, 100, 1.4), (1.4, 3.4, 15, 1.2)):
+        k.box((L, 0.03, 0.05), (x, 0.12, z), "#9ca3af", rot=(0, a, 0), bevel=0.0)   # cracks
+    for (x, y, c) in ((-2.2, 1.6, "#0b0c0e"), (2.5, 1.2, "#334155"), (1.1, 2.1, "#0b0c0e"), (-1.0, 2.6, "#1e3a8a")):
+        k.box((0.5, 0.4, 0.1), (x, y, 0.05), c, rot=(0, 0, x * 40), bevel=0.02)       # shards on the floor
+
+
+def empty_shelf(k):
+    k.box((6.0, 1.6, 0.25), (0, 0, 0.12), "#cbd5e1")                                  # an emptied store shelf
+    for z in (1.4, 2.8, 4.2):
+        k.box((6.0, 1.6, 0.12), (0, 0, z), "#e2e8f0")
+    k.box((6.0, 0.15, 5.0), (0, -0.75, 2.5), "#94a3b8")
+    for x in (-3.0, 3.0):
+        k.box((0.15, 1.6, 5.0), (x, 0, 2.5), "#64748b")
+    k.box((3.6, 0.08, 1.0), (0, 0.85, 3.5), "#dc2626", emit=0.6, bevel=0.0)
+    _txt(k, "AGOTADO", (0, 0.92, 3.5), 0.55, "#ffffff", 2.0)
+
+
+def chalkboard(k):
+    k.box((10.0, 0.25, 4.6), (0, 0, 4.6), "#8b5a2b")                                  # wood frame
+    k.box((9.4, 0.08, 4.0), (0, 0.14, 4.6), "#1f4d3a", rough=0.9, bevel=0.0)          # board
+    _txt(k, "EXAMEN", (-2.0, 0.2, 5.6), 0.8, "#f8fafc", 0.6)
+    _txt(k, "2 + 2 = ?", (-2.0, 0.2, 4.4), 0.6, "#f8fafc", 0.6)
+    k.box((9.6, 0.5, 0.12), (0, 0.3, 2.5), "#8b5a2b")                                 # chalk ledge
+
+
+# ---- "la tía que pregunta" (2026-12-21): Christmas tree, tamal, a pack of cigarettes, a broken chair
+
+def xmas_tree(k):
+    k.cyl(0.35, 1.0, (0, 0, 0.5), "#7c4a24", sides=10)                                # trunk
+    k.box((1.8, 1.8, 0.8), (0, 0, 0.4), "#b91c1c")                                  # pot
+    for i, (r, z) in enumerate(((2.4, 2.2), (1.9, 3.6), (1.35, 4.9), (0.8, 6.0))):
+        k.cyl(r, 1.8, (0, 0, z), "#166534", r2=r * 0.35, sides=10, rough=0.8)
+    k.sphere(0.35, (0, 0, 7.0), "#facc15", emit=2.5)                                 # star
+    cols = ("#ef4444", "#facc15", "#3b82f6", "#f8fafc", "#a855f7")
+    for i in range(22):
+        a = i * 2.4
+        z = 1.6 + (i % 11) * 0.42
+        r = 2.2 - (z - 1.6) * 0.42
+        k.sphere(0.17, (math.cos(a) * r, math.sin(a) * r, z), cols[i % 5], emit=1.2 if i % 3 == 0 else 0.0)
+    for (x, y, c) in ((1.6, 1.2, "#2563eb"), (-1.4, 1.4, "#dc2626"), (0.2, 1.9, "#16a34a")):   # presents
+        k.box((1.0, 1.0, 0.8), (x, y, 0.4), c)
+        k.box((1.04, 0.16, 0.84), (x, y, 0.4), "#facc15", bevel=0.0)
+
+
+def tamal(k):
+    k.box((0.55, 1.1, 0.4), (0, 0, 0.2), "#e7d28a", rough=0.8, bevel=0.12)          # corn husk
+    k.box((0.3, 0.8, 0.42), (0, 0.05, 0.22), "#f4e3a1", rough=0.8, bevel=0.1)
+    k.box((0.58, 0.1, 0.44), (0, -0.3, 0.2), "#a16207", bevel=0.0)                  # tie
+
+
+def cigs(k):
+    k.box((0.55, 0.25, 0.8), (0, 0, 0.4), "#f8fafc", bevel=0.04)                     # a pack of cigarettes
+    k.box((0.56, 0.26, 0.3), (0, 0, 0.62), "#dc2626", bevel=0.02)
+    for x in (-0.15, 0.0, 0.15):
+        k.cyl(0.05, 0.25, (x, 0, 0.9), "#fde68a", sides=8, bevel=0.0)
+
+
+# ---- "el pueblo sin agua" (2026-12-21): a full bottle, water coins, the water jet, a stream, footprints
+
+def bottle(k):
+    k.cyl(0.32, 1.3, (0, 0, 0.65), "#7dd3fc", rough=0.1, emit=0.25, sides=16)          # glass full of water
+    k.cyl(0.16, 0.35, (0, 0, 1.45), "#bae6fd", rough=0.1, sides=12)
+    k.cyl(0.18, 0.15, (0, 0, 1.65), "#7c4a24", sides=12)                                # cork
+
+
+def water_coins(k):
+    for i, (x, y) in enumerate(((0, 0), (0.55, 0.15), (0.25, 0.5))):
+        k.cyl(0.32, 0.12, (x, y, 0.06 + 0.0), "#38bdf8", emit=0.6, sides=16)             # three blue coins
+        k.cyl(0.2, 0.13, (x, y, 0.07), "#e0f2fe", emit=0.8, sides=16)
+
+
+def water_stream(k):
+    k.cyl(0.12, 2.6, (0, 0, -1.3), "#7dd3fc", r2=0.2, emit=0.6, sides=10, rough=0.1)     # pouring water (hangs down)
+
+
+def geyser(k):
+    for i in range(9):                                                                   # a column of water, 30 tall
+        k.cyl(1.6 - i * 0.08, 3.6, (0, 0, 1.8 + i * 3.4), "#60a5fa" if i % 2 else "#93c5fd", r2=1.5 - i * 0.08,
+              emit=0.5, sides=18, rough=0.05)
+    for j in range(10):                                                                  # spray at the top and base
+        a = j * 0.63
+        k.sphere(0.9, (math.cos(a) * 2.0, math.sin(a) * 2.0, 31.0 + (j % 3)), "#e0f2fe", emit=0.8)
+        k.sphere(0.8, (math.cos(a) * 2.6, math.sin(a) * 2.6, 0.5), "#bfdbfe", emit=0.5)
+
+
+def spice_sack(k):
+    k.cyl(0.75, 1.1, (0, 0, 0.55), "#c8a26b", r2=0.6, sides=12, rough=0.95)          # burlap sack
+    k.cyl(0.62, 0.25, (0, 0, 1.12), "#e07b1a", sides=12, rough=0.9)                  # heap of orange spice
+    k.sphere(0.55, (0, 0, 1.2), "#ea8a24", scale=(1, 1, 0.45), rough=0.9)
+
+
+def spot(k):
+    k.box((0.05, 0.05, 0.05), (0, 0, -3.0), "#000000", bevel=0.0)     # invisible framing marker (buried); scale = framed size
+
+
+def footprints(k):
+    for i in range(14):                                                                  # a trail of steps going +y
+        k.box((0.45, 0.8, 0.05), ((-0.45 if i % 2 else 0.45), i * 1.6, 0.02), "#a87445", bevel=0.0, rough=1.0)
+
+
+# ---- "propósitos de año nuevo" (2026-12-21): an apple, a loaf of bread, sneakers, a dumbbell
+
+def apple(k):
+    k.sphere(0.42, (0, 0, 0.42), "#dc2626", scale=(1, 1, 0.92), rough=0.35)
+    k.cyl(0.05, 0.25, (0, 0, 0.9), "#5b3a1e", sides=6, bevel=0.0)
+    k.sphere(0.14, (0.14, 0, 0.95), "#16a34a", scale=(1.6, 0.6, 0.5))
+
+
+def bread(k):
+    k.sphere(0.5, (0, 0, 0.35), "#c98a3c", scale=(0.8, 1.6, 0.7), rough=0.7)              # a bolillo / loaf
+    k.box((0.5, 0.08, 0.06), (0, 0, 0.73), "#e9c08a", bevel=0.0)
+
+
+def sneakers(k):
+    for x in (-0.35, 0.35):
+        k.box((0.5, 1.0, 0.35), (x, 0, 0.25), "#f8fafc", bevel=0.1)
+        k.box((0.52, 1.02, 0.12), (x, 0, 0.06), "#2563eb", bevel=0.03)
+        k.box((0.45, 0.45, 0.25), (x, -0.25, 0.5), "#f8fafc", bevel=0.08)
+
+
+def dumbbell(k):
+    k.cyl(0.1, 1.1, (0, 0, 0.35), "#9ca3af", rot=(0, 90, 0), sides=10, bevel=0.0)
+    for x in (-0.45, 0.45):
+        k.cyl(0.32, 0.25, (x, 0, 0.35), "#1f2937", rot=(0, 90, 0), sides=14)
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
     "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
     "rocking_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
-    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon").split()}
+    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon milk carrot flower_vase "
+    "tombstone hay_bale money_bag mic tv_big tv_broken empty_shelf chalkboard xmas_tree tamal cigs bottle water_coins water_stream geyser footprints spot spice_sack apple bread sneakers dumbbell").split()}
 
 
 def build(name, parent=None):

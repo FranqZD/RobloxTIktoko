@@ -18,6 +18,7 @@ Effects (keyed per frame at build time, see build_effects):
     dust     t, pos, n=7, size=0.55, spread=2.0, dur=0.45
     sparkle  t, pos, size=0.8, hold=3 (frames), n=1, area=0 (studs), every=4.5 (frames between stars)
     impact   t, pos, radius=1.6, n=7, style="burst" (radial strokes facing camera) | "ground" (arcs on floor), frames=2
+    boom     t, pos, size=1.6, debris=[colours]: fireball, smoke, tumbling debris (plan "booms" / laser boom)
     flash    handled in tools/post.py (t, color="#ffffff", half=3 frames, peak=1.0)
 """
 import math
@@ -89,6 +90,26 @@ LOOKS["dusk"] = dict(          # sunset: orange-pink sky, low warm sun, long sha
     ambient=dict(color="#b48ad8", strength=0.55),
     sky=[(0.0, "#ffcf8a"), (0.05, "#ff9a62"), (0.2, "#e2607a"), (0.55, "#6a4aa8"), (1.0, "#2d2a6e")],
     clouds=[(0.5, "#d9879a"), (0.75, "#ffd2a8")])
+LOOKS["green"] = dict(LOOKS["day"],   # a villain's sky: sickly green, green-tinted light and haze
+    sat=1.12, haze=dict(color="#7fbf7a", start=50.0, scale=140.0, max=0.75),
+    sun=dict(energy=2.2, elev=45.0, az=-38.0, color="#e6ffd0", angle=2.0),
+    ambient=dict(color="#7fd18a", strength=0.6),
+    sky=[(0.0, "#c9f7a8"), (0.06, "#8fe07a"), (0.25, "#3fae4f"), (0.7, "#13652e")],
+    clouds=[(0.5, "#5f9a5a"), (0.75, "#b9e6a6")])
+LOOKS["green_blast"] = dict(LOOKS["green"], bloom=0.95, bloom_threshold=0.7, bloom_size=0.75)   # the big eye blast
+LOOKS["desert"] = dict(LOOKS["day"],   # a hot, epic desert: high white sun, warm haze, pale burning sky
+    exposure=0.05, sat=1.05, contrast=0.08,
+    haze=dict(color="#f0cf9a", start=40.0, scale=120.0, max=0.8),
+    sun=dict(energy=3.4, elev=58.0, az=-30.0, color="#fff0d0", angle=1.5),
+    ambient=dict(color="#e8c49a", strength=0.5),
+    sky=[(0.0, "#fbe7c2"), (0.06, "#f3d19a"), (0.3, "#d8a970"), (0.75, "#6f8fb8")],
+    clouds=[(0.5, "#e8cfa8"), (0.8, "#fff4e0")])
+LOOKS["desert_dusk"] = dict(LOOKS["dusk"], haze=dict(color="#e7955f", start=40.0, scale=120.0, max=0.8))
+LOOKS["desert_night"] = dict(LOOKS["night"], haze=dict(color="#1a2238", start=40.0, scale=120.0, max=0.8),
+                             sun=dict(energy=1.6, elev=40.0, az=30.0, color="#b9c6ff", angle=1.0),   # the moon
+                             ambient=dict(color="#7b86c9", strength=0.55),
+                             sky=[(0.0, "#2a3566"), (0.08, "#1c2550"), (0.35, "#111a3d"), (1.0, "#070b1f")],
+                             clouds=[(0.5, "#1f2a52"), (0.8, "#36457a")])
 LOOKS["aerial"] = dict(LOOKS["day"], haze=None,
                        dof=((18.0, 0.0), (10.0, 0.0), (5.5, 0.0)))     # high aerials: no haze wash, no blur
 SET_LOOK = {"baseplate": "day", "baseplate_night": "night", "driveway": "day", "interior": "interior",
@@ -1039,6 +1060,8 @@ def build(name, scene, look=None):
     elif os.path.exists(os.path.join(HERE, "setlib", base + ".py")):
         # saved sets: render/setlib/<name>.py with build(rng, lk) (+ <name>.json metadata for core/setinfo.py)
         import importlib.util
+        if os.path.join(HERE, "setlib") not in sys.path:      # shared helpers (setlib/_room.py) import directly
+            sys.path.insert(0, os.path.join(HERE, "setlib"))
         spec = importlib.util.spec_from_file_location("setlib_" + base, os.path.join(HERE, "setlib", base + ".py"))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
@@ -1415,6 +1438,67 @@ def build_effects(data):
                 for j, sc in enumerate(seq):
                     ob.scale = (sz * sc, sz * sc, sz * sc)
                     ob.keyframe_insert("scale", frame=fs + j)
+        elif kind == "boom":                 # explosion: fireball, smoke, flying debris
+            pos, size = Vector(e["pos"]), e.get("size", 1.6)
+            fire = [emit_mat("boom_core", "#fff3b0", 16.0), emit_mat("boom_fire", "#ff8a1f", 11.0),
+                    emit_mat("boom_red", "#ff3b1f", 8.0)]
+            smoke = mat("boom_smoke", "#3f3f46", rough=1.0, spec=0.0)
+            smoke["no_haze"] = True
+            # fireball: 7 balls pop out, swell and burn down over ~0.5 s
+            for i in range(7):
+                bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1)
+                ob = bpy.context.object
+                bpy.ops.object.shade_smooth()
+                ob.data.materials.append(fire[min(2, i // 2 if i else 0)])
+                ob.visible_shadow = False
+                d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.2, 1))).normalized() * (0 if i == 0 else rng.uniform(0.5, 1.0))
+                life = int(round(rng.uniform(9, 13) * k))
+                _key_life(ob, f0, f0 + life)
+                for f in range(f0, f0 + life + 1):
+                    u = (f - f0) / life
+                    ob.location = pos + d * size * (0.2 + 1.1 * _ease_out(u)) + Vector((0, 0, 0.8 * u * size))
+                    r = size * (0.9 if i == 0 else rng.uniform(0.5, 0.75)) * (min(1.0, u / 0.18) ** 0.5) * (1 - u) ** 0.7
+                    ob.scale = (max(0.01, r),) * 3
+                    ob.keyframe_insert("location", frame=f)
+                    ob.keyframe_insert("scale", frame=f)
+            # smoke: dark puffs that rise and spread for ~1.2 s
+            for i in range(8):
+                bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1)
+                ob = bpy.context.object
+                bpy.ops.object.shade_smooth()
+                ob.data.materials.append(smoke)
+                ob.visible_shadow = False
+                a = 2 * math.pi * i / 8 + rng.uniform(-0.3, 0.3)
+                d = Vector((math.cos(a), math.sin(a), 0)) * size * rng.uniform(0.6, 1.2)
+                fs, life = f0 + int(round(4 * k)), int(round(rng.uniform(22, 30) * k))
+                _key_life(ob, fs, fs + life)
+                for f in range(fs, fs + life + 1, 2):
+                    u = (f - fs) / life
+                    ob.location = pos + d * _ease_out(u) + Vector((0, 0, size * (0.3 + 2.2 * u)))
+                    r = size * 0.75 * (0.4 + 0.8 * _ease_out(u)) * (1 - u ** 3)
+                    ob.scale = (max(0.01, r),) * 3
+                    ob.keyframe_insert("location", frame=f)
+                    ob.keyframe_insert("scale", frame=f)
+            # debris: chunky blocks fly out and fall with gravity, tumbling
+            cols = e.get("debris") or ["#6b7280"]
+            for i in range(12):
+                bpy.ops.mesh.primitive_cube_add(size=1)
+                ob = bpy.context.object
+                ob.data.materials.append(mat("boom_debris%d" % i, cols[i % len(cols)], 0.6))
+                sc = size * rng.uniform(0.15, 0.32)
+                ob.scale = (sc, sc * rng.uniform(0.6, 1.4), sc * rng.uniform(0.5, 1.0))
+                a = rng.uniform(0, 2 * math.pi)
+                vh, vz = size * rng.uniform(6, 11), size * rng.uniform(5, 10)
+                spin = Vector((rng.uniform(-15, 15), rng.uniform(-15, 15), rng.uniform(-10, 10)))
+                life = int(round(rng.uniform(18, 26) * k))
+                _key_life(ob, f0, f0 + life)
+                for f in range(f0, f0 + life + 1, 2):
+                    tt = (f - f0) / fps
+                    z = pos.z + vz * tt - 0.5 * 40 * tt * tt
+                    ob.location = (pos.x + math.cos(a) * vh * tt, pos.y + math.sin(a) * vh * tt, max(0.2, z))
+                    ob.rotation_euler = spin * tt
+                    ob.keyframe_insert("location", frame=f)
+                    ob.keyframe_insert("rotation_euler", frame=f)
         elif kind == "impact":
             nlines = e.get("n", 7)
             rad = e.get("radius", 1.6)

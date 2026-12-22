@@ -596,6 +596,33 @@ def shake(t0, dur=0.3, amp=0.25, freq=22.0, roll=1.5):
 
 # ------------------------------------------------------------------ scene + bake
 
+def _laser_at(S, a, t):
+    """Eye beams of actor a at t from a.laser_keys [(t0, t1, spec)]: spec target = actor | (x, y, z) | None,
+    pitch (deg, + = down, used without a target), len (studs). Power ramps in over 0.08 s and out over 0.12 s,
+    with a little flicker. Returns [eye x, y, z, end x, y, z, power] or None."""
+    for (t0, t1, sp) in a.laser_keys:
+        if not (t0 <= t <= t1 + 0.12):
+            continue
+        p = min(1.0, (t - t0) / 0.08) if t < t1 else max(0.0, 1 - (t - t1) / 0.12)
+        p *= 0.9 + 0.1 * math.sin(t * 2 * math.pi * 13)
+        (ex, ey, ez), (fx, fy) = S.laser_eyes(a, t)
+        tg = sp.get("target")
+        if isinstance(tg, Actor):
+            hd = tg.bounds(t, hair=0.0)["head"]
+            end = (hd[0], hd[1], hd[2] - 0.9)
+        elif tg is not None:
+            end = tuple(tg)
+        else:
+            pt = math.radians(sp.get("pitch", 0.0))
+            L = sp.get("len", 30.0)
+            end = (ex + fx * L * math.cos(pt), ey + fy * L * math.cos(pt), ez - L * math.sin(pt))
+        out = [round(v, 4) for v in (ex, ey, ez) + tuple(end)] + [round(p, 3)]
+        if sp.get("width"):                      # cone beam: opens from the eyes to this radius at the far end
+            out.append(round(sp["width"] * min(1.0, (t - t0) / 0.25) ** 0.5 if t < t1 else sp["width"], 3))
+        return out
+    return None
+
+
 class Scene:
     def __init__(self, name="scene", duration=4.0, set_name="baseplate"):
         self.name = name
@@ -676,6 +703,16 @@ class Scene:
                         else:
                             break
                     fr["actors"][a.name]["bug"] = round(g, 4)
+                if getattr(a, "visor_keys", None):                    # visor on (1) / taken off (0)
+                    v = 1
+                    for (t0, on) in sorted(a.visor_keys):
+                        if t >= t0:
+                            v = 1 if on else 0
+                    fr["actors"][a.name]["visor"] = v
+                if getattr(a, "laser_keys", None):                    # eye beams: [eye x,y,z, end x,y,z, power]
+                    lz = _laser_at(self, a, t)
+                    if lz:
+                        fr["actors"][a.name]["laser"] = lz
             frames.append(fr)
         _hide_blocking_extras(self, frames)
         extra = {"look": self.look} if self.look else {}
@@ -683,6 +720,13 @@ class Scene:
                     actors={a.name: a.avatar for a in self.actors},
                     captions=self.captions, effects=self.effects, props=self.props, events=self.events(),
                     held={a.name: a.held for a in self.actors if getattr(a, "held", None)})
+
+    def laser_eyes(self, a, t):
+        """World point between the eyes and the facing direction (unit xy) of actor a at t."""
+        w = a.world(t)
+        hd = a.bounds(t, hair=0.0)["head"]
+        fx, fy = -math.sin(w["yaw"]), math.cos(w["yaw"])
+        return (hd[0] + fx * 0.62, hd[1] + fy * 0.62, hd[2] + 0.12), (fx, fy)
 
     def collisions(self, fps=12, shrink=0.35, min_overlap=0.25, skip_extras=True):
         """Body-overlap check: pairs of visible actors whose posed boxes (shrunk by `shrink` studs) overlap by more

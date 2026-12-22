@@ -1,0 +1,10 @@
+{
+  "use": "farm, ranch, stable, barn, horses, hay, chickens, eggs, countryside, farmhouse",
+  "look": "day",
+  "surface": "grass",
+  "ambience": null,
+  "stage": [-12, -6, 12, 8],
+  "regions": [[[-17, -13, 17, 9], "concrete"]],
+  "lanes": [[-60, 4.0, 60, 4.0]],
+  "spots": [[-15, 2, 40], [15, 3, -40]]
+}
